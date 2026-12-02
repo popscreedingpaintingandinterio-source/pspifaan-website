@@ -300,4 +300,103 @@ renderDirectory();renderApps();
   <p><strong>Client connection fee: ₦10,000 per artisan.</strong></p>
   <p>Online payment will be introduced when the payment system is ready.</p>
 </section>
+
+<div id="pspifaan-directory" class="card">
+  <h3>Verified PSPIFAAN Artisans</h3>
+  <input id="artisanNameSearch" type="search"
+    placeholder="Search artisan name or location...">
+  <div id="artisanDirectoryResults">
+    Loading approved artisans...
+  </div>
+</div>
+
+<script>
+(function () {
+  const endpoint = "https://script.google.com/macros/s/AKfycbxiX1WbBTBRYkNjh0fEu3Uba06yIuWzF3D5NAENwa9kwDmJE5DphaAX-idh12L05Rh5rA/exec";
+
+  const results = document.getElementById("artisanDirectoryResults");
+  const search = document.getElementById("artisanNameSearch");
+  const category = document.getElementById("tradeSearch");
+
+  let artisans = [];
+
+  function showArtisans() {
+    const term = search.value.toLowerCase();
+    const selected = category ? category.value.toLowerCase() : "";
+
+    results.replaceChildren();
+
+    const matches = artisans.filter(a =>
+      [a.name, a.state, a.town].join(" ").toLowerCase().includes(term) &&
+      (!selected ||
+        a.category.toLowerCase().includes(selected) ||
+        selected.includes(a.category.toLowerCase()))
+    );
+
+    if (!matches.length) {
+      results.textContent = artisans.length
+        ? "No matching artisans found."
+        : "No approved artisans are listed yet.";
+      return;
+    }
+
+    matches.forEach(a => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = a.name;
+      card.appendChild(heading);
+
+      const details = document.createElement("p");
+      details.textContent =
+        a.category + " | " + a.specialisation +
+        " | " + a.town + ", " + a.state +
+        " | " + a.experience + " years experience";
+      card.appendChild(details);
+
+      const description = document.createElement("p");
+      description.textContent = a.description;
+      card.appendChild(description);
+
+      a.photos.forEach(url => {
+        try {
+          const photoUrl = new URL(url);
+          if (!["https:", "http:"].includes(photoUrl.protocol)) return;
+
+          const img = document.createElement("img");
+          img.src = photoUrl.href;
+          img.alt = "Completed project by " + a.name;
+          img.loading = "lazy";
+          img.style.maxWidth = "180px";
+          img.style.margin = "5px";
+          card.appendChild(img);
+        } catch (error) {}
+      });
+
+      const contact = document.createElement("a");
+      contact.href = "tel:" + a.phone;
+      contact.textContent = "Contact Artisan";
+      card.appendChild(contact);
+
+      results.appendChild(card);
+    });
+  }
+
+  window.pspifaanRender = function (data) {
+    artisans = Array.isArray(data) ? data : [];
+    showArtisans();
+  };
+
+  search.addEventListener("input", showArtisans);
+  if (category) category.addEventListener("change", showArtisans);
+
+  const script = document.createElement("script");
+  script.src = endpoint + "?callback=pspifaanRender";
+  script.onerror = function () {
+    results.textContent = "Unable to load the artisan directory. Please try again later.";
+  };
+  document.body.appendChild(script);
+})();
+</script>
 </body></html>
